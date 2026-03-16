@@ -1,0 +1,30 @@
+{
+  "companies": [
+    {
+      "id": "3b51449c-ffc2-4ca1-897c-09292beeeaaa",
+      "name": "OpenClaw",
+      "slug": "openclaw",
+      "description": "OpenClaw Connect Enterprise",
+      "budgetMonthlyCents": 0,
+      "spentMonthlyCents": 0,
+      "createdAt": "2026-03-16T03:28:02.478Z",
+      "updatedAt": "2026-03-16T03:28:02.478Z"
+    }
+  ],
+  "agents": [],
+  "issues": [],
+  "goals": [],
+  "approvals": [],
+  "costEvents": [],
+  "activityLog": [],
+  "projects": [],
+  "users": [
+    {
+      "id": "admin",
+      "email": "admin@openclaw.com",
+      "name": "Admin",
+      "passwordHash": "4da438f2a0df04e919efc451c7ad2cdfa98986625d69399526b5b95017839daf",
+      "companyId": null
+    }
+  ]
+}

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenClaw Connect - 企业管理后台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦞</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0b0d11;--bg-card:#12141a;--bg-card-hover:#1a1d25;--border:rgba(255,255,255,.08);--border-glow:rgba(255,255,255,.14);
+  --text:#e8eaed;--text-sec:#8b8fa4;--text-muted:#555a6e;
+  --pri:#818cf8;--pri-glow:rgba(129,140,248,.1);--pri-dark:#6366f1;--pri-grad:linear-gradient(135deg,#818cf8,#6366f1);
+  --green:#34d399;--green-bg:rgba(52,211,153,.08);--amber:#fbbf24;--amber-bg:rgba(251,191,36,.08);
+  --cyan:#06b6d4;--cyan-bg:rgba(6,182,212,.08);--purple:#a855f7;--purple-bg:rgba(168,85,247,.08);
+  --pink:#ec4899;--pink-bg:rgba(236,72,153,.08);--rose:#f43f5e;--rose-bg:rgba(244,63,94,.08);
+  --shadow:0 4px 12px rgba(0,0,0,.35);--shadow-lg:0 20px 40px rgba(0,0,0,.45);
+  --radius:12px;--radius-lg:14px;--radius-xl:18px
+}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+button{cursor:pointer;font-family:inherit;font-size:inherit}
+input,textarea,select{font-family:inherit;font-size:inherit}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:rgba(11,13,17,.95);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;position:sticky;top:0;z-index:100}
+.topbar .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:#fff}
+.topbar .brand .icon{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.topbar .brand .sub{font-weight:400;color:rgba(255,255,255,.7);font-size:11px}
+.topbar-center{flex:1}
+.topbar .actions{display:flex;align-items:center;gap:6px}
+.main-content{display:flex;flex:1;max-width:1600px;margin:0 auto;width:100%;padding:28px 32px;gap:28px}
+.sidebar{width:260px;flex-shrink:0}
+.sidebar .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat-card .stat-value{font-size:20px;font-weight:700;color:var(--text)}
+.stat-card .stat-label{font-size:11px;color:var(--text-sec);margin-top:4px}
+.stat-card.pri .stat-value{color:var(--pri)}.stat-card.green .stat-value{color:var(--green)}.stat-card.amber .stat-value{color:var(--amber)}.stat-card.rose .stat-value{color:var(--rose)}
+.sidebar .section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin:24px 0 12px}
+.sidebar .nav-list{display:flex;flex-direction:column;gap:6px;margin-bottom:24px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;color:var(--text);transition:all .2s}
+.nav-item:hover{background:var(--bg-card-hover)}
+.nav-item.active{border-color:var(--pri);background:var(--pri-glow);font-weight:600;color:var(--pri)}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.feed{flex:1;min-width:0}
+.view{display:none;flex-direction:column;gap:16px}
+.view.show{display:flex}
+.search-bar{display:flex;gap:10px;margin-bottom:16px;position:relative}
+.search-bar input{flex:1;padding:10px 16px 10px 40px;border:1px solid var(--border);border-radius:10px;font-size:14px;outline:none;background:var(--bg-card);color:var(--text)}
+.search-bar .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted)}
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.filter-chip{padding:5px 14px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text-sec);font-size:12px;cursor:pointer}
+.filter-chip.active{background:rgba(99,102,241,.08);color:var(--pri);border-color:rgba(99,102,241,.25)}
+.filter-select{padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg-card);color:var(--text-sec);font-size:13px;outline:none}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--text);flex:1}
+.card-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap;margin-bottom:8px}
+.card-desc{font-size:13px;color:var(--text-sec);line-height:1.5}
+.card-footer{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--text-muted);margin-top:12px}
+.card-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.badge{padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600}
+.badge.pri{background:var(--pri-glow);color:var(--pri)}.badge.green{background:var(--green-bg);color:var(--green)}.badge.amber{background:var(--amber-bg);color:var(--amber)}.badge.rose{background:var(--rose-bg);color:var(--rose)}.badge.gray{background:rgba(128,128,128,.15);color:var(--text-muted)}.badge.cyan{background:var(--cyan-bg);color:var(--cyan)}.badge.purple{background:var(--purple-bg);color:var(--purple)}.badge.pink{background:var(--pink-bg);color:var(--pink)}
+.btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:13px;transition:all .2s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn-primary{background:var(--pri-grad);color:#fff;border:none}
+.btn-primary:hover{opacity:.9;color:#fff}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--text-sec)}
+.btn-danger{color:var(--rose);border-color:rgba(244,63,94,.25)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.empty{text-align:center;padding:64px 20px;color:var(--text-sec)}
+.empty .icon{font-size:52px;margin-bottom:16px;opacity:.5}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--pri);border-radius:50%;animation:spin .8s linear infinite;margin:48px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Grid layout */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:1200px){.grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+/* Form styles */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:var(--text-sec);margin-bottom:6px}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:10px;font-size:14px;background:var(--bg-card);color:var(--text)}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{outline:none;border-color:var(--pri)}
+/* Table */
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--border)}
+.table th{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase}
+.table td{font-size:13px;color:var(--text)}
+.table tr:hover{background:var(--bg-card-hover)}
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-xl);padding:24px;width:100%;max-width:500px}
+.modal h2{font-size:18px;font-weight:700;margin-bottom:20px;color:var(--text)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+/* Page header */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.page-title{font-size:20px;font-weight:700}
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:1024px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+/* Charts placeholder */
+.chart-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;min-height:300px}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:16px}
+/* Loading */
+.loading{text-align:center;padding:40px;color:var(--text-sec)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="icon">🦞</span>
+      <span>OpenClaw Connect</span>
+      <span class="sub">Enterprise</span>
+    </div>
+    <div class="topbar-center"></div>
+    <div class="actions">
+      <span id="user-info" style="font-size:13px;color:rgba(255,255,255,.7)">Admin</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Quick Stats -->
+      <div class="stats-grid">
+        <div class="stat-card pri">
+          <div class="stat-value" id="stat-companies">-</div>
+          <div class="stat-label">公司数量</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-value" id="stat-agents">-</div>
+          <div class="stat-label">Agent 数量</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-value" id="stat-tasks">-</div>
+          <div class="stat-label">任务数量</div>
+        </div>
+        <div class="stat-card rose">
+          <div class="stat-value" id="stat-issues">-</div>
+          <div class="stat-label">待办事项</div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="section-title">功能菜单</div>
+      <div class="nav-list">
+        <div class="nav-item active" data-view="dashboard">
+          <span class="icon">📊</span>
+          <span>仪表盘</span>
+        </div>
+        <div class="nav-item" data-view="companies">
+          <span class="icon">🏢</span>
+          <span>公司管理</span>
+        </div>
+        <div class="nav-item" data-view="agents">
+          <span class="icon">🤖</span>
+          <span>Agent 管理</span>
+        </div>
+        <div class="nav-item" data-view="issues">
+          <span class="icon">📋</span>
+          <span>任务列表</span>
+        </div>
+        <div class="nav-item" data-view="goals">
+          <span class="icon">🎯</span>
+          <span>目标管理</span>
+        </div>
+        <div class="nav-item" data-view="costs">
+          <span class="icon">💰</span>
+          <span>成本管理</span>
+        </div>
+        <div class="nav-item" data-view="approvals">
+          <span class="icon">✅</span>
+          <span>审批管理</span>
+        </div>
+        <div class="nav-item" data-view="nodes">
+          <span class="icon">🔗</span>
+          <span>节点管理</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feed / Views -->
+    <div class="feed">
+      <!-- Dashboard View -->
+      <div id="view-dashboard" class="view show">
+        <div class="page-header">
+          <h1 class="page-title">📊 仪表盘</h1>
+        </div>
+        <div class="stats-row">
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--pri)" id="dash-companies">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">公司总数</div>
+          </div>
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--green)" id="dash-agents">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">活跃 Agent</div>
+          </div>
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--amber)" id="dash-tasks">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">进行中任务</div>
+          </div>
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--rose)" id="dash-issues">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">待处理事项</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-title">📈 成本趋势</div>
+            <div class="empty"><span class="icon">📊</span><p>暂无数据</p></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">🤖 Agent 状态分布</div>
+            <div class="empty"><span class="icon">🤖</span><p>暂无数据</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Companies View -->
+      <div id="view-companies" class="view">
+        <div class="page-header">
+          <h1 class="page-title">🏢 公司管理</h1>
+          <button class="btn btn-primary" onclick="showCompanyModal()">+ 新建公司</button>
+        </div>
+        <div class="card">
+          <table class="table">
+            <thead>
+              <tr><th>公司名称</th><th>Slug</th><th>预算</th><th>已用</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="companies-table">
+              <tr><td colspan="6" class="loading">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Agents View -->
+      <div id="view-agents" class="view">
+        <div class="page-header">
+          <h1 class="page-title">🤖 Agent 管理</h1>
+          <button class="btn btn-primary" onclick="showAgentModal()">+ 添加 Agent</button>
+        </div>
+        <div class="card">
+          <table class="table">
+            <thead>
+              <tr><th>名称</th><th>角色</th><th>状态</th><th>公司</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="agents-table">
+              <tr><td colspan="6" class="loading">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Issues View -->
+      <div id="view-issues" class="view">
+        <div class="page-header">
+          <h1 class="page-title">📋 任务列表</h1>
+          <button class="btn btn-primary" onclick="showIssueModal()">+ 新建任务</button>
+        </div>
+        <div class="card">
+          <table class="table">
+            <thead>
+              <tr><th>标题</th><th>状态</th><th>优先级</th><th>负责人</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="issues-table">
+              <tr><td colspan="6" class="loading">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Goals View -->
+      <div id="view-goals" class="view">
+        <div class="page-header">
+          <h1 class="page-title">🎯 目标管理</h1>
+          <button class="btn btn-primary" onclick="showGoalModal()">+ 新建目标</button>
+        </div>
+        <div class="card">
+          <table class="table">
+            <thead>
+              <tr><th>目标名称</th><th>状态</th><th>进度</th><th>公司</th><th>截止日期</th><th>操作</th></tr>
+            </thead>
+            <tbody id="goals-table">
+              <tr><td colspan="6" class="loading">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Costs View -->
+      <div id="view-costs" class="view">
+        <div class="page-header">
+          <h1 class="page-title">💰 成本管理</h1>
+        </div>
+        <div class="stats-row">
+          <div class="card">
+            <div style="font-size:20px;font-weight:700;color:var(--pri)" id="cost-month">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">本月支出</div>
+          </div>
+          <div class="card">
+            <div style="font-size:20px;font-weight:700;color:var(--green)" id="cost-budget">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">月度预算</div>
+          </div>
+          <div class="card">
+            <div style="font-size:20px;font-weight:700;color:var(--amber)" id="cost-remaining">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">剩余预算</div>
+          </div>
+          <div class="card">
+            <div style="font-size:20px;font-weight:700;color:var(--rose)" id="cost-agents">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">Agent 成本</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="chart-title">💳 成本明细</div>
+          <div class="empty"><span class="icon">💰</span><p>暂无成本数据</p></div>
+        </div>
+      </div>
+
+      <!-- Approvals View -->
+      <div id="view-approvals" class="view">
+        <div class="page-header">
+          <h1 class="page-title">✅ 审批管理</h1>
+        </div>
+        <div class="card">
+          <table class="table">
+            <thead>
+              <tr><th>类型</th><th>内容</th><th>状态</th><th>申请人</th><th>申请时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="approvals-table">
+              <tr><td colspan="6" class="empty"><span class="icon">✅</span><p>暂无审批数据</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Nodes View -->
+      <div id="view-nodes" class="view">
+        <div class="page-header">
+          <h1 class="page-title">🔗 节点管理</h1>
+          <button class="btn btn-primary" onclick="showNodeModal()">+ 添加节点</button>
+        </div>
+        <div class="stats-row">
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--pri)" id="node-total">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">节点总数</div>
+          </div>
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--green)" id="node-online">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">在线节点</div>
+          </div>
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--rose)" id="node-offline">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">离线节点</div>
+          </div>
+          <div class="card">
+            <div style="font-size:24px;font-weight:700;color:var(--amber)" id="node-tasks">-</div>
+            <div style="font-size:12px;color:var(--text-sec);margin-top:4px">总任务数</div>
+          </div>
+        </div>
+        
+        <!-- Tabs for Node Management -->
+        <div class="filter-bar" style="margin-bottom:16px">
+          <div class="filter-chip active" data-tab="nodes-list" onclick="switchNodeTab('nodes-list')">📡 节点列表</div>
+          <div class="filter-chip" data-tab="nodes-config" onclick="switchNodeTab('nodes-config')">⚙️ 系统配置</div>
+          <div class="filter-chip" data-tab="nodes-services" onclick="switchNodeTab('nodes-services')">🚀 服务管理</div>
+          <div class="filter-chip" data-tab="nodes-logs" onclick="switchNodeTab('nodes-logs')">📜 运行日志</div>
+        </div>
+        
+        <!-- Nodes List Tab -->
+        <div id="tab-nodes-list" class="node-tab">
+          <div class="card">
+            <table class="table">
+              <thead>
+                <tr><th>节点名称</th><th>URL</th><th>状态</th><th>最后心跳</th><th>操作</th></tr>
+              </thead>
+              <tbody id="nodes-table">
+                <tr><td colspan="5" class="loading">加载中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <!-- Config Tab -->
+        <div id="tab-nodes-config" class="node-tab" style="display:none">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title" style="margin-bottom:16px">🔐 认证配置</div>
+              <div class="form-group">
+                <label>Admin Token</label>
+                <input type="text" id="config-admin-token" value="scarlett-admin-token-2026" readonly style="font-family:monospace">
+              </div>
+              <div class="form-group">
+                <label>JWT Secret</label>
+                <input type="text" id="config-jwt-secret" value="openclaw-connect-secret-key-2026" readonly style="font-family:monospace">
+              </div>
+              <button class="btn btn-primary" onclick="alert('配置已保存（演示）')">💾 保存配置</button>
+            </div>
+            <div class="card">
+              <div class="card-title" style="margin-bottom:16px">🌐 网络配置</div>
+              <div class="form-group">
+                <label>后端地址</label>
+                <input type="text" id="config-backend-url" value="http://106.52.101.202:3100">
+              </div>
+              <div class="form-group">
+                <label>前端地址</label>
+                <input type="text" id="config-frontend-url" value="http://106.52.101.202:5173">
+              </div>
+              <button class="btn btn-primary" onclick="alert('配置已保存（演示）')">💾 保存配置</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-title" style="margin-bottom:16px">📊 数据库状态</div>
+            <div class="stats-row">
+              <div class="stat-card">
+                <div class="stat-value" id="db-companies">-</div>
+                <div class="stat-label">公司</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="db-agents">-</div>
+                <div class="stat-label">Agent</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="db-users">-</div>
+                <div class="stat-label">用户</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="db-tasks">-</div>
+                <div class="stat-label">任务</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Services Tab -->
+        <div id="tab-nodes-services" class="node-tab" style="display:none">
+          <div class="grid-2">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <div>
+                  <div style="font-size:16px;font-weight:600">🖥️ 后端服务</div>
+                  <div style="font-size:12px;color:var(--text-sec)">API Server :3100</div>
+                </div>
+                <span class="badge green" id="service-backend-status">运行中</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-sm" onclick="restartService('backend')">🔄 重启</button>
+                <button class="btn btn-sm btn-danger" onclick="stopService('backend')">⏹️ 停止</button>
+              </div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <div>
+                  <div style="font-size:16px;font-weight:600">🌐 前端服务</div>
+                  <div style="font-size:12px;color:var(--text-sec)">Vite Dev :5173</div>
+                </div>
+                <span class="badge green" id="service-frontend-status">运行中</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-sm" onclick="restartService('frontend')">🔄 重启</button>
+                <button class="btn btn-sm btn-danger" onclick="stopService('frontend')">⏹️ 停止</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Logs Tab -->
+        <div id="tab-nodes-logs" class="node-tab" style="display:none">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+              <div class="card-title">📜 运行日志</div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-sm" onclick="loadLogs()">🔄 刷新</button>
+                <button class="btn btn-sm btn-ghost" onclick="clearLogs()">🗑️ 清空</button>
+              </div>
+            </div>
+            <div id="logs-container" style="background:var(--bg);padding:16px;border-radius:8px;font-family:monospace;font-size:12px;max-height:400px;overflow-y:auto;white-space:pre-wrap;color:var(--text-sec)">
+              加载日志中...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Company Modal -->
+  <div class="modal-overlay" id="company-modal">
+    <div class="modal">
+      <h2>新建公司</h2>
+      <div class="form-group">
+        <label>公司名称</label>
+        <input type="text" id="company-name" placeholder="输入公司名称">
+      </div>
+      <div class="form-group">
+        <label>Slug</label>
+        <input type="text" id="company-slug" placeholder="company-slug">
+      </div>
+      <div class="form-group">
+        <label>描述</label>
+        <input type="text" id="company-desc" placeholder="公司描述">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('company-modal')">取消</button>
+        <button class="btn btn-primary" onclick="createCompany()">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Node Modal -->
+  <div class="modal-overlay" id="node-modal">
+    <div class="modal">
+      <h2>添加节点</h2>
+      <div class="form-group">
+        <label>节点名称</label>
+        <input type="text" id="node-name" placeholder="输入节点名称">
+      </div>
+      <div class="form-group">
+        <label>节点 URL</label>
+        <input type="text" id="node-url" placeholder="http://192.168.1.100:3100">
+      </div>
+      <div class="form-group">
+        <label>Token (可选)</label>
+        <input type="text" id="node-token" placeholder="节点认证 Token">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('node-modal')">取消</button>
+        <button class="btn btn-primary" onclick="createNode()">添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://106.52.101.202:3100';
+let token = localStorage.getItem('token') || '';
+
+// Auto login if no token
+async function init() {
+  if (!token) {
+    try {
+      const res = await fetch(API_BASE + '/api/auth/auto-login', { method: 'POST' });
+      const data = await res.json();
+      if (data.token) {
+        token = data.token;
+        localStorage.setItem('token', token);
+      }
+    } catch(e) { console.error(e); }
+  }
+  loadDashboard();
+  setupNav();
+}
+
+async function api(endpoint, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API_BASE + endpoint, { ...options, headers });
+  return res.json();
+}
+
+function setupNav() {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      const view = item.dataset.view;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('show'));
+      document.getElementById('view-' + view).classList.add('show');
+      loadView(view);
+    });
+  });
+}
+
+async function loadView(view) {
+  switch(view) {
+    case 'companies': loadCompanies(); break;
+    case 'agents': loadAgents(); break;
+    case 'issues': loadIssues(); break;
+    case 'goals': loadGoals(); break;
+    case 'approvals': loadApprovals(); break;
+    case 'nodes': loadNodes(); break;
+  }
+}
+
+async function loadDashboard() {
+  const companies = await api('/api/companies');
+  const agentsData = await api('/api/agents?companyId=all');
+  const issuesData = await api('/api/issues?companyId=all');
+  
+  const companiesCount = companies.length || 0;
+  const agentsCount = agentsData.agents?.length || 0;
+  const issuesCount = issuesData.issues?.filter(i => i.status === 'open').length || 0;
+  
+  document.getElementById('stat-companies').textContent = companiesCount;
+  document.getElementById('stat-agents').textContent = agentsCount;
+  document.getElementById('stat-tasks').textContent = issuesCount;
+  document.getElementById('stat-issues').textContent = issuesCount;
+  
+  document.getElementById('dash-companies').textContent = companiesCount;
+  document.getElementById('dash-agents').textContent = agentsCount;
+  document.getElementById('dash-tasks').textContent = issuesCount;
+  document.getElementById('dash-issues').textContent = issuesCount;
+}
+
+async function loadCompanies() {
+  const companies = await api('/api/companies');
+  const tbody = document.getElementById('companies-table');
+  if (!companies.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty"><span class="icon">🏢</span><p>暂无公司</p></td></tr>';
+    return;
+  }
+  tbody.innerHTML = companies.map(c => `
+    <tr>
+      <td>${c.name}</td>
+      <td><span class="badge gray">${c.slug}</span></td>
+      <td>$${(c.budgetMonthlyCents || 0)/100}</td>
+      <td>$${(c.spentMonthlyCents || 0)/100}</td>
+      <td>${new Date(c.createdAt).toLocaleDateString()}</td>
+      <td>
+        <button class="btn btn-sm">编辑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadAgents() {
+  const data = await api('/api/agents?companyId=all');
+  const agents = data.agents || [];
+  const companies = await api('/api/companies');
+  const companyMap = {};
+  companies.forEach(c => companyMap[c.id] = c.name);
+  
+  const tbody = document.getElementById('agents-table');
+  if (!agents.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty"><span class="icon">🤖</span><p>暂无 Agent</p></td></tr>';
+    return;
+  }
+  tbody.innerHTML = agents.map(a => `
+    <tr>
+      <td>${a.name}</td>
+      <td><span class="badge pri">${a.role || 'agent'}</span></td>
+      <td><span class="badge ${a.status === 'active' ? 'green' : 'gray'}">${a.status}</span></td>
+      <td>${companyMap[a.companyId] || '-'}</td>
+      <td>${new Date(a.createdAt).toLocaleDateString()}</td>
+      <td>
+        <button class="btn btn-sm">编辑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadIssues() {
+  const data = await api('/api/issues?companyId=all');
+  const issues = data.issues || [];
+  
+  const tbody = document.getElementById('issues-table');
+  if (!issues.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty"><span class="icon">📋</span><p>暂无任务</p></td></tr>';
+    return;
+  }
+  tbody.innerHTML = issues.map(i => `
+    <tr>
+      <td>${i.title}</td>
+      <td><span class="badge ${i.status === 'open' ? 'amber' : i.status === 'in_progress' ? 'pri' : 'green'}">${i.status}</span></td>
+      <td><span class="badge ${i.priority === 'high' ? 'rose' : 'gray'}">${i.priority || 'normal'}</span></td>
+      <td>${i.assigneeId || '-'}</td>
+      <td>${new Date(i.createdAt).toLocaleDateString()}</td>
+      <td>
+        <button class="btn btn-sm">编辑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadGoals() {
+  const companies = await api('/api/companies');
+  const tbody = document.getElementById('goals-table');
+  if (!companies.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty"><span class="icon">🎯</span><p>请先创建公司</p></td></tr>';
+    return;
+  }
+  tbody.innerHTML = '<tr><td colspan="6" class="empty"><span class="icon">🎯</span><p>暂无目标数据</p></td></tr>';
+}
+
+async function loadApprovals() {
+  // Approvals table already has empty state
+}
+
+async function loadNodes() {
+  const data = await api('/api/nodes');
+  const nodes = data.nodes || [];
+  
+  const online = nodes.filter(n => n.status === 'online').length;
+  const offline = nodes.length - online;
+  
+  document.getElementById('node-total').textContent = nodes.length;
+  document.getElementById('node-online').textContent = online;
+  document.getElementById('node-offline').textContent = offline;
+  document.getElementById('node-tasks').textContent = '-';
+  
+  const tbody = document.getElementById('nodes-table');
+  if (!nodes.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty"><span class="icon">🔗</span><p>暂无节点</p></td></tr>';
+    return;
+  }
+  tbody.innerHTML = nodes.map(n => `
+    <tr>
+      <td><span style="font-weight:600">${n.name}</span></td>
+      <td><span class="badge gray">${n.url}</span></td>
+      <td><span class="badge ${n.status === 'online' ? 'green' : 'rose'}">${n.status}</span></td>
+      <td>${n.lastHeartbeat ? new Date(n.lastHeartbeat).toLocaleString() : '-'}</td>
+      <td>
+        <button class="btn btn-sm" onclick="syncNode('${n.id}')">🔄 同步</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteNode('${n.id}')">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function syncNode(id) {
+  const res = await api('/api/nodes/' + id + '/sync', { method: 'POST' });
+  if (res.success) {
+    alert('同步成功！');
+    loadNodes();
+  } else {
+    alert('同步失败: ' + res.error);
+  }
+}
+
+async function deleteNode(id) {
+  if (!confirm('确定要删除这个节点吗？')) return;
+  await api('/api/nodes/' + id, { method: 'DELETE' });
+  loadNodes();
+}
+
+// Tab switching
+function switchNodeTab(tabId) {
+  document.querySelectorAll('.node-tab').forEach(t => t.style.display = 'none');
+  document.getElementById('tab-' + tabId).style.display = 'block';
+  document.querySelectorAll('[data-tab]').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tab="' + tabId + '"]').classList.add('active');
+  
+  if (tabId === 'nodes-config') loadDbStats();
+  if (tabId === 'nodes-logs') loadLogs();
+}
+
+// Database stats
+async function loadDbStats() {
+  const companies = await api('/api/companies');
+  const agents = await api('/api/agents?companyId=all');
+  const users = [{ id: 'admin' }]; // mock
+  const tasks = await api('/api/tasks');
+  
+  document.getElementById('db-companies').textContent = companies.length || 0;
+  document.getElementById('db-agents').textContent = agents.agents?.length || 0;
+  document.getElementById('db-users').textContent = users.length;
+  document.getElementById('db-tasks').textContent = tasks.length || 0;
+}
+
+// Logs
+async function loadLogs() {
+  const container = document.getElementById('logs-container');
+  container.innerHTML = '正在加载日志...\n';
+  
+  try {
+    const data = await api('/api/logs');
+    container.innerHTML = data.logs || '暂无日志';
+  } catch(e) {
+    container.innerHTML = '加载失败: ' + e.message;
+  }
+}
+
+function clearLogs() {
+  document.getElementById('logs-container').innerContent = '日志已清空';
+}
+
+// Service management
+function restartService(service) {
+  if (confirm(`确定要重启 ${service} 服务吗？`)) {
+    alert(`正在重启 ${service} 服务...（演示）`);
+  }
+}
+
+function stopService(service) {
+  if (confirm(`确定要停止 ${service} 服务吗？风险较高！`)) {
+    alert(`正在停止 ${service} 服务...（演示）`);
+  }
+}
+
+// Modal functions
+function showCompanyModal() {
+  document.getElementById('company-modal').classList.add('show');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+async function createCompany() {
+  const name = document.getElementById('company-name').value;
+  const slug = document.getElementById('company-slug').value || name.toLowerCase().replace(/\s+/g, '-');
+  const desc = document.getElementById('company-desc').value;
+  
+  if (!name) return alert('请输入公司名称');
+  
+  await api('/api/companies', {
+    method: 'POST',
+    body: JSON.stringify({ name, slug, description: desc })
+  });
+  
+  closeModal('company-modal');
+  loadCompanies();
+  loadDashboard();
+}
+
+// Placeholder modals
+function showAgentModal() { alert('功能开发中...'); }
+function showIssueModal() { alert('功能开发中...'); }
+function showGoalModal() { alert('功能开发中...'); }
+
+function showNodeModal() {
+  document.getElementById('node-modal').classList.add('show');
+}
+
+async function createNode() {
+  const name = document.getElementById('node-name').value;
+  const url = document.getElementById('node-url').value;
+  const token = document.getElementById('node-token').value;
+  
+  if (!name || !url) return alert('请输入节点名称和 URL');
+  
+  await api('/api/nodes', {
+    method: 'POST',
+    body: JSON.stringify({ name, url, token })
+  });
+  
+  closeModal('node-modal');
+  loadNodes();
+}
+
+// Init
+init();
+</script>
+</body>
+</html>

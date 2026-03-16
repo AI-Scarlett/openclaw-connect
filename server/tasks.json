@@ -1,0 +1,21 @@
+{
+  "tasks": [
+    {
+      "id": "task_1773583112687_cdbzrkfga",
+      "user_id": "system",
+      "channel": "feishu",
+      "user_input": "测试任务",
+      "status": "pending",
+      "stage": "received",
+      "task_type": "realtime",
+      "llm_called": false,
+      "llm_tokens_in": 0,
+      "llm_tokens_out": 0,
+      "llm_cost": 0,
+      "created_at": 1773583112.687,
+      "updated_at": 1773583112.687,
+      "subtask_count": 0,
+      "subtasks": {}
+    }
+  ]
+}
