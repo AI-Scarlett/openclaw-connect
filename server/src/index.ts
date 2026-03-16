@@ -6,6 +6,7 @@ import jwt from '@fastify/jwt';
 import dotenv from 'dotenv';
 import { registerRoutes } from './routes/index.js';
 import { logger } from './logger.js';
+import { initDb } from './db/init.js';
 
 dotenv.config();
 
@@ -14,7 +15,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 async function buildApp() {
   const app = Fastify({
-    logger: logger,
+    logger: {
+      level: process.env.LOG_LEVEL || 'info',
+    },
   });
 
   // CORS
@@ -57,6 +60,9 @@ async function buildApp() {
 }
 
 async function start() {
+  // 初始化数据库
+  await initDb();
+  
   const app = await buildApp();
 
   try {

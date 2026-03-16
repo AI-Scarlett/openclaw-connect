@@ -3,6 +3,8 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { v4 as uuid } from 'uuid';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from 'fs';
 import { createHmac, createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { taskService } from './services/tasks.js';
@@ -604,12 +606,19 @@ app.delete('/api/nodes/:id', async (request: any) => {
 
 app.post('/api/nodes/:id/heartbeat', async (request: any) => {
   const id = request.params.id;
-  const node = nodes.find(n => n.id === id);
+  const token = request.headers['x-node-token'] || request.headers['authorization']?.replace('Bearer ', '');
+  
+  // 优先通过ID查找，否则通过Token查找
+  let node = nodes.find(n => n.id === id);
+  if (!node && token) {
+    node = nodes.find(n => n.token === token);
+  }
+  
   if (node) {
     node.status = 'online';
     node.lastHeartbeat = new Date().toISOString();
   }
-  return { success: true };
+  return { success: true, nodeFound: !!node };
 });
 
 app.post('/api/nodes/:id/sync', async (request: any) => {
@@ -672,6 +681,48 @@ app.get('/', async () => ({
 // 健康检查
 app.get('/health', async () => ({ status: 'ok', timestamp: new Date().toISOString() }));
 app.get('/api/health', async () => ({ status: 'ok', timestamp: new Date().toISOString() }));
+
+// 静态文件服务 - admin 界面
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const adminHtmlPath = path.join(__dirname, '../../ui/admin.html');
+const nodeHtmlPath = path.join(__dirname, '../../ui/node-admin.html');
+
+// 主控端管理页面 - /admin
+async function serveMasterAdmin(request: any, reply: any) {
+  try {
+    const fs = await import('fs');
+    if (fs.existsSync(adminHtmlPath)) {
+      reply.type('text/html').send(fs.readFileSync(adminHtmlPath, 'utf-8'));
+    } else {
+      reply.type('text/html').send('<h1>Master admin page not found</h1>');
+    }
+  } catch(e) {
+    reply.type('text/html').send('<h1>Error loading master admin</h1>');
+  }
+}
+
+// 节点配置页面 - /node
+async function serveNodeAdmin(request: any, reply: any) {
+  try {
+    const fs = await import('fs');
+    if (fs.existsSync(nodeHtmlPath)) {
+      reply.type('text/html').send(fs.readFileSync(nodeHtmlPath, 'utf-8'));
+    } else {
+      // 如果节点专用页面不存在，使用主控端页面
+      if (fs.existsSync(adminHtmlPath)) {
+        reply.type('text/html').send(fs.readFileSync(adminHtmlPath, 'utf-8'));
+      } else {
+        reply.type('text/html').send('<h1>Admin page not found</h1>');
+      }
+    }
+  } catch(e) {
+    reply.type('text/html').send('<h1>Error loading admin</h1>');
+  }
+}
+
+app.get('/admin', serveMasterAdmin);   // 主控端管理
+app.get('/node', serveNodeAdmin);       // 节点配置
 
 const PORT = parseInt(process.env.PORT || '3100', 10);
 

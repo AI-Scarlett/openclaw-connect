@@ -8,6 +8,7 @@ import { projectRoutes } from './projects.js';
 import { goalRoutes } from './goals.js';
 import { approvalRoutes } from './approvals.js';
 import { authRoutes } from './misc.js';
+import { nodeRoutes } from './nodes.js';
 
 export async function registerRoutes(app: FastifyInstance) {
   // 根路由健康检查
@@ -22,4 +23,5 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(goalRoutes, { prefix: '/api/goals' });
   await app.register(approvalRoutes, { prefix: '/api/approvals' });
   await app.register(authRoutes, { prefix: '/api/auth' });
+  await app.register(nodeRoutes, { prefix: '/api/nodes' });
 }

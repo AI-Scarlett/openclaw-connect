@@ -2,7 +2,7 @@
 
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://106.52.101.202:3100';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
 const client = axios.create({
   baseURL: API_BASE_URL,

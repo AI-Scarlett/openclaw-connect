@@ -1,7 +1,7 @@
 // 任务/工单服务 (Issue Service)
 // 基于 Paperclip 的任务管理系统
 
-import { eq, and, desc, isNull, sql, uuid } from 'drizzle-orm';
+import { eq, and, desc, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { issues, agents, projects, activityLog } from '../db/schema.js';
 import type { Issue, NewIssue } from '../db/schema.js';
@@ -136,7 +136,7 @@ class IssueService {
       }
     }
 
-    const sessionId = uuid();
+    const sessionId = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + CHECKOUT_EXPIRY_MINUTES * 60 * 1000);
 
     await db
